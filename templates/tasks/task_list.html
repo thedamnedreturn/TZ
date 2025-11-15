@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои задачи - TZ{% endblock %}
+
+{% block content %}
+<div class="content-wrapper">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="main-header">
+            <h1 class="mb-1"><i class="fas fa-tasks me-2"></i>Мои задачи</h1>
+            <p class="text-muted mb-0 bg-dark-text-muted">Управляйте своими задачами эффективно</p>
+        </div>
+        <a href="{% url 'task_create' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-plus me-2"></i> Новая задача
+        </a>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h2 class="card-title display-6 fw-bold">{{ total_tasks }}</h2>
+                            <p class="card-text mb-0">Всего задач</p>
+                        </div>
+                        <i class="fas fa-list-check fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h2 class="card-title display-6 fw-bold">{{ completed_tasks }}</h2>
+                            <p class="card-text mb-0">Выполнено</p>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h2 class="card-title display-6 fw-bold">{{ active_tasks }}</h2>
+                            <p class="card-text mb-0">Активных</p>
+                        </div>
+                        <i class="fas fa-clock fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card text-white" style="background: linear-gradient(135deg, #7209b7 0%, #560bad 100%);">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h2 class="card-title display-6 fw-bold">
+                                {% if total_tasks > 0 %}{{ completed_tasks|floatformat:0 }}{% else %}0{% endif %}%
+                            </h2>
+                            <p class="card-text mb-0">Прогресс</p>
+                        </div>
+                        <i class="fas fa-chart-line fa-2x opacity-50"></i>
+                    </div>
+                    {% if total_tasks > 0 %}
+                    <div class="progress mt-2" style="height: 6px; background: rgba(255,255,255,0.3);">
+                        <div class="progress-bar" style="width: {{ completed_tasks|floatformat:0 }}%"></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Поиск и фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Поиск задач</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" name="q" class="form-control" placeholder="Введите название или описание..." value="{{ query }}">
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Фильтр</label>
+                    <select name="filter" class="form-select">
+                        <option value="all" {% if filter_type == 'all' %}selected{% endif %}>Все задачи</option>
+                        <option value="active" {% if filter_type == 'active' %}selected{% endif %}>Только активные</option>
+                        <option value="completed" {% if filter_type == 'completed' %}selected{% endif %}>Только выполненные</option>
+                        <option value="high" {% if filter_type == 'high' %}selected{% endif %}>Высокий приоритет</option>
+                        <option value="medium" {% if filter_type == 'medium' %}selected{% endif %}>Средний приоритет</option>
+                        <option value="low" {% if filter_type == 'low' %}selected{% endif %}>Низкий приоритет</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>Применить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Список задач -->
+    {% if tasks %}
+<!-- In the task loop -->
+{% for task in tasks %}
+<div class="card task-card priority-{{ task.priority }} mb-3 {% if task.completed %}task-completed{% endif %}"
+     data-task-id="{{ task.id }}">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <div class="flex-grow-1 me-3">
+                <div class="d-flex align-items-center mb-2">
+                    <h5 class="card-title mb-0 {% if task.completed %}text-muted{% endif %}">
+                        {% if task.completed %}
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        {% else %}
+                        <i class="fas fa-circle-notch text-primary me-2 fa-spin"></i>
+                        {% endif %}
+                        {{ task.title }}
+                    </h5>
+                    <span class="badge badge-priority-{{ task.priority }} ms-2">
+                        {{ task.get_priority_display }}
+                    </span>
+                </div>
+
+                {% if task.description %}
+                <p class="card-text text-muted mb-2">{{ task.description }}</p>
+                {% endif %}
+
+                <div class="task-meta text-sm text-muted">
+                    <small>
+                        <i class="fas fa-calendar-plus me-1"></i>Создана: {{ task.created|date:"d.m.Y H:i" }}
+                        {% if task.due_date %}
+                        <span class="ms-3">
+                            <i class="fas fa-clock me-1"></i>Срок: {{ task.due_date|date:"d.m.Y" }}
+                            {% if task.due_date.is_today %}
+                            <span class="badge bg-warning ms-1 pulse">Сегодня!</span>
+                            {% elif task.due_date < today %}
+                            <span class="badge bg-danger ms-1 shake">Просрочено</span>
+                            {% endif %}
+                        </span>
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+            <div class="task-actions">
+                <div class="btn-group btn-group-sm">
+                    <a href="{% url 'task_toggle_complete' task.pk %}"
+                       class="btn btn-outline-{% if task.completed %}warning{% else %}success{% endif %}"
+                       title="{% if task.completed %}Возобновить{% else %}Выполнить{% endif %}">
+                        {% if task.completed %}
+                        <i class="fas fa-undo"></i>
+                        {% else %}
+                        <i class="fas fa-check"></i>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'task_update' task.pk %}" class="btn btn-outline-primary" title="Редактировать">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                    <a href="{% url 'task_delete' task.pk %}" class="btn btn-outline-danger" title="Удалить">
+                        <i class="fas fa-trash"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state fade-in">
+            <i class="fas fa-clipboard-list"></i>
+            <h3 class="h4">Задачи не найдены</h3>
+            <p class="text-muted mb-4">Создайте свою первую задачу или измените параметры поиска</p>
+            <a href="{% url 'task_create' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus me-2"></i>Создать первую задачу
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
